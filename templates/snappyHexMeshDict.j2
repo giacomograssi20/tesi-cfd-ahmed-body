@@ -1,0 +1,155 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  www.openfoam.com
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+// Generato automaticamente da run_pipeline.py — NON MODIFICARE A MANO.
+// Per cambiare questi valori, modificare config.yaml e rilanciare la pipeline.
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      snappyHexMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+castellatedMesh true;
+snap            true;
+addLayers       true;
+
+geometry
+{
+    {{ geometry_name }}.stl {
+                         type triSurfaceMesh;
+                         name {{ solid_patch_name }};
+                        }
+
+    // Refinement box nella scia — vedi "wake_refinement" in config.yaml
+    wakeBox
+    {
+        type box;
+        min ({{ wake_xmin }} {{ wake_ymin }} {{ wake_zmin }});
+        max ({{ wake_xmax }} {{ wake_ymax }} {{ wake_zmax }});
+    }
+};
+
+
+castellatedMeshControls
+{
+    maxLocalCells 4000000;
+    maxGlobalCells 8000000;
+    minRefinementCells 10;
+    nCellsBetweenLevels 6;
+
+    resolveFeatureAngle 30;
+    allowFreeStandingZoneFaces true;
+
+    features
+    (
+        { file "{{ geometry_name }}.eMesh"; level {{ feature_level }}; }
+    );
+
+    refinementSurfaces
+    {
+        {{ solid_patch_name }} { level ({{ surface_levels[0] }} {{ surface_levels[1] }}); }
+    }
+
+    refinementRegions
+    {
+        {{ solid_patch_name }}
+        {
+            mode distance;
+            levels ({% for d in refinement_region_distances %}({{ d[0] }} {{ d[1] }}){% if not loop.last %} {% endif %}{% endfor %});
+        }
+
+        wakeBox
+        {
+            mode inside;
+            levels (({{ wake_level[0] }} {{ wake_level[1] }}));
+        }
+    }
+
+    locationInMesh ({{ location_in_mesh[0] }} {{ location_in_mesh[1] }} {{ location_in_mesh[2] }});
+}
+
+snapControls
+{
+    nSmoothPatch 3;
+    tolerance 2.0;
+    nSolveIter 30;
+    nRelaxIter 5;
+    nFeatureSnapIter 10;
+
+    explicitFeatureSnap true;
+    implicitFeatureSnap false;
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes       false;
+    nGrow               1;
+    nBufferCellsNoExtrude 0;
+    nLayerIter          15;
+    nRelaxIter          5;
+
+    nSmoothSurfaceNormals 1;
+    nSmoothNormals      3;
+    nSmoothThickness    3;
+
+    expansionRatio      {{ layers.expansion_ratio }};
+    firstLayerThickness {{ layers.first_layer_thickness }};
+    minThickness        {{ layers.min_thickness }};
+
+    meshEdgeSmoothingRatio 3.0;
+    maxIterationOffMesh 5;
+    outerAngle          110;
+    featureAngle        130;
+    slipVelocityFactor  1.0;
+
+    maxFaceThicknessRatio 0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle  130;
+
+    layers
+    {
+        "{{ solid_patch_name }}"
+        {
+            nSurfaceLayers {{ layers.n_surface_layers }};
+        }
+    }
+}
+
+meshQualityControls
+{
+    relaxed
+    {
+        maxNonOrtho 100;
+    }
+
+    maxNonOrtho 80;
+    maxBoundarySkewness 30;
+    maxInternalSkewness 8;
+    maxConcave 80;
+    minVol 1e-15;
+    minTetQuality 1e-30;
+    minArea -1;
+    minTwist 0.02;
+    minDeterminant 0.0001;
+    minFaceWeight 0.01;
+    minVolRatio 0.01;
+
+    errorReduction 0.75;
+    nSmoothScale 4;
+    minTriangleTwist -1;
+    minFlatness 0.5;
+    minTetShapeConfig 1e-30;
+    minAreaRatio -1;
+}
+
+mergeTolerance 1e-6;
+
+// ************************************************************************* //

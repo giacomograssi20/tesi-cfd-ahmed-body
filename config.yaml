@@ -1,0 +1,229 @@
+# =============================================================================
+# config.yaml — Configurazione della pipeline di automazione CFD
+#
+# Tutti i parametri che possono cambiare da un run all'altro (geometria,
+# dimensionamento del dominio, refinement, soglie di qualita della mesh)
+# vivono qui. Il codice Python (run_pipeline.py) non va mai toccato per
+# lanciare un caso diverso: si modifica solo questo file, o lo si duplica
+# (es. config_geometria2.yaml) e lo si passa con --config.
+# =============================================================================
+
+project:
+  # Cartella del caso OpenFOAM (deve gia contenere 0/, constant/, system/
+  # con i file "statici": controlDict, fvSchemes, fvSolution,
+  # surfaceFeatureExtractDict, transportProperties, turbulenceProperties,
+  # e i campi in 0/). La pipeline genera/sovrascrive SOLO blockMeshDict e
+  # snappyHexMeshDict a partire dai template.
+  case_dir: "."
+
+  # Nome base della geometria (senza estensione). Deve corrispondere al nome
+  # dello .stl che verra copiato in constant/triSurface/.
+  geometry_name: "ahmedBody"
+
+  # Nome della patch solida creata da snappyHexMesh a partire dallo STL.
+  # Deve corrispondere a quanto scritto nei campi 0/U, 0/p, 0/k, 0/omega, 0/nut
+  # e nelle patches di forces/forceCoeffs in system/controlDict.
+  solid_patch_name: "ahmedBody"
+
+# -----------------------------------------------------------------------------
+# Condizioni di flusso (genera 0/U, 0/p, 0/k, 0/omega, 0/nut)
+# -----------------------------------------------------------------------------
+flow:
+  U_inf: 40.0              # m/s — modulo della velocita di riferimento
+  direction: [1, 0, 0]      # verso il corpo (viene normalizzato automaticamente)
+
+  # k e omega NON sono numeri liberi: vengono calcolati da queste due grandezze
+  # con le formule standard per condizioni di turbolenza in ingresso
+  # (es. Versteeg & Malalasekera, gia in Bibliografia [5]):
+  #   k     = 1.5 * (U_inf * turbulence_intensity)^2
+  #   omega = sqrt(k) / (0.09^0.25 * turbulent_length_scale)
+  #   nut   = k / omega
+  #
+  # ATTENZIONE: turbulence_intensity e turbulent_length_scale sono SCELTE DI
+  # MODELLAZIONE, non costanti universali — vanno giustificate/citate nella
+  # metodologia della tesi, non lasciate al valore di default senza motivarlo.
+  #
+  # I valori di default qui sotto NON sono un valore "da manuale" generico:
+  # sono stati calcolati a ritroso per riprodurre ESATTAMENTE k=0.01 e
+  # omega=100 del caso gia validato nel report (turbolenza di fondo molto
+  # bassa, tipica di una galleria del vento pulita) — cosi lasciare questa
+  # sezione invariata a U_inf=30 continua a dare lo stesso risultato di
+  # sempre. Se cambiate U_inf in modo sostanziale, questi due valori
+  # andrebbero ridiscussi (I ed L non scalano automaticamente con U).
+  turbulence_intensity: 0.002722     # I, adimensionale (~0.27%)
+  turbulent_length_scale: 0.001826   # L [m] (~1.83 mm)
+
+# -----------------------------------------------------------------------------
+# Dominio computazionale
+# -----------------------------------------------------------------------------
+domain:
+  # "explicit": si usano i valori sotto in metri, esattamente come nel caso
+  #             attuale (utile per riprodurre fedelmente un run gia validato).
+  # "auto":     il dominio viene calcolato automaticamente a partire dal
+  #             bounding box dello STL caricato e dai moltiplicatori di H
+  #             (utile quando si cambia geometria, es. angolo dell'aerofreno).
+  mode: "auto"
+
+  explicit:
+    xmin: -0.03
+    xmax: 0.08
+    ymin: -0.03
+    ymax: 0.03
+    zmin: -0.10
+    zmax: -0.05
+
+  auto:
+    # H = lunghezza caratteristica del corpo, in metri.
+    # "auto" -> calcolata come la dimensione massima del bounding box dello
+    # STL (per l'aerofreno attuale coincide con l'altezza, H = 0.0127 m).
+    # Si puo anche forzare un valore numerico esplicito.
+    H: 0.288
+
+    # Il corpo e montato a filo di una parete del dominio (come l'aerofreno
+    # attuale, che poggia sul fondo del tunnel, z_min). Valori ammessi:
+    # "zmin", "zmax", "ymin", "ymax", "none" (corpo centrato, nessun montaggio).
+    mount_face: "zmin"
+
+    # Moltiplicatori di H, stessa logica del Capitolo 2.2 del report
+    # (Inlet a 2H, Outlet a 7H). I valori di default riproducono
+    # approssimativamente il dominio attuale.
+    upstream_H: 2.36
+    downstream_H: 6.24
+    lateral_H: 1.86
+    vertical_H: 2.95
+
+  # Celle della griglia di sfondo (blockMesh). Puo essere usato per generare
+  # rapidamente le tre griglie Coarse/Medium/Fine dello studio di Grid
+  # Independence semplicemente duplicando questa sezione in tre config.
+  background_cells:
+    x: 100
+    y: 50
+    z: 50
+
+# -----------------------------------------------------------------------------
+# Refinement box nella scia (snappyHexMesh)
+# -----------------------------------------------------------------------------
+wake_refinement:
+  x_start_offset: 0.05   # inizio della box rispetto al bordo di uscita del corpo [m]
+  x_extend: 1.6           # estensione della box in direzione x [m]
+  y_half_width: 0.25      # semi-larghezza laterale della box [m]
+  z_min: 0.0
+  z_max: 0.45
+  level: [2, 2]
+
+# -----------------------------------------------------------------------------
+# Parametri di mesh (snappyHexMesh)
+# -----------------------------------------------------------------------------
+mesh:
+  feature_level: 3
+  surface_levels: [2, 3]
+  refinement_region_distances: [[0.03, 2], [0.08, 1]]
+
+  location_in_mesh: "auto"
+
+  layers:
+    n_surface_layers: 8
+    expansion_ratio: 1.2
+    first_layer_thickness: 0.0006
+    min_thickness: 0.0002
+
+  acceptance_thresholds:
+    max_non_ortho_deg: 82
+    max_skewness: 8
+    max_aspect_ratio: 60
+    max_yplus_avg_target: 100.0
+
+  checkmesh_retry:
+    max_retries: 0
+    bump_feature_level_by: 1
+    bump_surface_levels_by: [1, 1]
+# -----------------------------------------------------------------------------
+# Solutore
+# -----------------------------------------------------------------------------
+simulation:
+  # simpleFoam si ferma gia da solo grazie al residualControl in fvSolution;
+  # end_time in controlDict resta come tetto massimo di sicurezza.
+  end_time: 500
+  # purge_write: conserva solo le ultime N cartelle scritte su disco (0 = salva tutto, 1 solo l'ultima cartella )
+  purge_write: 0
+  # Frequenza di salvataggio dei risultati (es. 100 = salva le soluzioni ogni 100 iterazioni)
+  write_interval: 100
+  run_command: ["simpleFoam"]
+  parallel: false
+  n_processors: 4
+
+# -----------------------------------------------------------------------------
+# Post-processing
+# -----------------------------------------------------------------------------
+postprocessing:
+  script: "auto_postprocess.py"
+  # Se true, al termine del run la pipeline apre automaticamente ParaView
+  # sul file case.foam (processo indipendente, non blocca lo script).
+  # Utile in locale; su un cluster/ambiente headless mettere false
+  # (o lanciare con --no-paraview).
+  open_paraview: true
+
+logging:
+  log_dir: "logs"
+
+# -----------------------------------------------------------------------------
+# Grid Independence Study (usato da run_grid_study.py, non da run_pipeline.py)
+# -----------------------------------------------------------------------------
+# Rilancia l'intera pipeline una volta per ogni livello qui sotto (stessa
+# geometria, stesso dominio, solo densita di mesh diversa), esattamente come
+# il Capitolo 2.3 del report ma senza doverlo fare a mano tre volte.
+#
+# I livelli sono espressi come PERTURBAZIONI RELATIVE alla mesh di
+# riferimento (domain.background_cells e mesh.feature_level/surface_levels,
+# definiti piu sopra in questo stesso file) — non come numeri assoluti.
+# Questo rende la sezione riutilizzabile cosi com'e su qualunque geometria
+# futura: cambia il caso, non la strategia di raffinamento.
+#
+# cell_scale: fattore moltiplicativo sulle celle di sfondo per ogni asse
+#             (x, y, z indipendentemente arrotondati). E' il "rapporto di
+#             raffinamento" r della procedura GCI (Celik et al. 2008, gia
+#             citato in Bibliografia [4] del vostro report) — la letteratura
+#             raccomanda un r sufficientemente diverso da 1 perche il
+#             metodo GCI sia affidabile; qui e' un ±10% di partenza,
+#             volutamente contenuto perche la geometria (lamina di ~1.6mm)
+#             e' delicata per il refinement ottree di snappyHexMesh — un
+#             salto troppo aggressivo puo produrre errori di coerenza
+#             interna della mesh (non solo bassa qualita, un vero crash).
+# feature_level_delta / surface_levels_delta: di default a 0 per tutti i
+#             livelli. Il rapporto GCI viene applicato in modo UNIFORME su
+#             tutta la mesh tramite cell_scale — cambiare ANCHE il
+#             refinement locale in modo asimmetrico tra i livelli (com'era
+#             in una versione precedente di questo file) e' cio che ha
+#             causato i crash del vostro run reale. Se volete comunque
+#             approfondire il refinement locale su un livello specifico,
+#             cambiate questi valori con cautela, uno alla volta,
+#             verificando che superi checkMesh prima di uno studio completo.
+grid_study:
+  output_dir: "grid_study_runs"
+  convergence_threshold_pct: 1.0
+
+  # Se checkMesh boccia un livello anche dopo aver aumentato il refinement
+  # locale (feature_level/surface_levels), il tentativo successivo aumenta
+  # ANCHE le celle di sfondo di questo fattore (cumulativo ad ogni retry).
+  # Serve soprattutto per i livelli molto grossolani (cell_scale basso):
+  # ridurre le celle di sfondo senza alleggerire il refinement locale crea
+  # un salto di dimensione troppo brusco alla transizione, che si traduce
+  # tipicamente in un eccesso di non-ortogonalita (non skewness/aspect
+  # ratio, che restano quasi sempre buoni anche su mesh grossolane).
+  checkmesh_retry_background_bump: 1.10
+
+  levels:
+    - name: "Coarse"
+      cell_scale: 0.90              # -10% celle per lato rispetto al riferimento
+      feature_level_delta: 0
+      surface_levels_delta: [0, 0]
+
+    - name: "Medium"
+      cell_scale: 1.0                # = domain.background_cells (riferimento)
+      feature_level_delta: 0
+      surface_levels_delta: [0, 0]
+
+    - name: "Fine"
+      cell_scale: 1.10               # +10% celle per lato rispetto al riferimento
+      feature_level_delta: 0
+      surface_levels_delta: [0, 0]

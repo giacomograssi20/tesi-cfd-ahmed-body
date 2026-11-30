@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OpenFOAM mesh & time directories
+constant/polyMesh/
+constant/extendedFeatureEdgeMesh/
+constant/triSurface/*.eMesh
+0/
+[1-9]*/
+0.[0-9]*/
+processor*/
+postProcessing/
+system/
+logs/
+*.foam
+*.OpenFOAM
+
+# OS
+.DS_Store
+Thumbs.db
+*Zone.Identifier

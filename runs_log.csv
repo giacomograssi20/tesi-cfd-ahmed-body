@@ -1,0 +1,2 @@
+timestamp,geometria,celle_totali,U_inf_m_s,turbulence_intensity,turbulent_length_scale_m,feature_level,surface_levels,cd_istantaneo,cd_medio_200it,scostamento_pct,yplus_medio,yplus_massimo
+2026-11-11 20:13:00,ahmedBody,1894728,40.0,0.002722,0.001826,3,2x3,0.47575,0.47544,0.0026,96.93563333333333,698.993

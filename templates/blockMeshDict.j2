@@ -1,0 +1,76 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  www.openfoam.com
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+// Generato automaticamente da run_pipeline.py — NON MODIFICARE A MANO.
+// Per cambiare questi valori, modificare config.yaml e rilanciare la pipeline.
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+scale   1;
+
+// Dominio computazionale [m] — vedi sezione "domain" in config.yaml
+xmin {{ xmin }};
+xmax {{ xmax }};
+ymin {{ ymin }};
+ymax {{ ymax }};
+zmin {{ zmin }};
+zmax {{ zmax }};
+
+// Celle della griglia di sfondo — vedi "domain.background_cells" in config.yaml
+xcells {{ xcells }};
+ycells {{ ycells }};
+zcells {{ zcells }};
+
+vertices
+(
+    ($xmin  $ymin  $zmin) // 0
+    ($xmax  $ymin  $zmin) // 1
+    ($xmax  $ymax  $zmin) // 2
+    ($xmin  $ymax  $zmin) // 3
+    ($xmin  $ymin  $zmax) // 4
+    ($xmax  $ymin  $zmax) // 5
+    ($xmax  $ymax  $zmax) // 6
+    ($xmin  $ymax  $zmax) // 7
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) ($xcells $ycells $zcells) simpleGrading (1 1 1)
+);
+
+edges           ();
+
+boundary
+(
+    inlet
+    {
+        type patch;
+        faces ((0 4 7 3));
+    }
+    outlet
+    {
+        type patch;
+        faces ((2 6 5 1));
+    }
+    walls
+    {
+        type wall;
+        faces
+        (
+            (1 5 4 0) // bottom
+            (3 7 6 2) // top
+            (0 3 2 1) // back
+            (4 5 6 7) // front
+        );
+    }
+);
+
+mergePatchPairs ();
