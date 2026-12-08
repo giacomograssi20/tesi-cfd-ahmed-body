@@ -1,0 +1,51 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  www.openfoam.com
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+// Generato automaticamente da run_pipeline.py — NON MODIFICARE A MANO.
+// nut calcolato come nut = k / omega (viscosita turbolenta di free-stream
+// coerente con k-omega SST), da config.yaml (sezione "flow").
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      nut;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -1 0 0 0 0];
+
+internalField   uniform {{ nut }};
+
+boundaryField
+{
+    inlet
+    {
+        type            calculated;
+        value           uniform {{ nut }};
+    }
+
+    outlet
+    {
+        type            calculated;
+        value           uniform {{ nut }};
+    }
+
+    walls
+    {
+        type            nutkWallFunction;
+        value           uniform 0;
+    }
+
+    {{ solid_patch_name }}
+    {
+        type            nutkWallFunction;
+        value           uniform 0;
+    }
+}
+
+// ************************************************************************* //

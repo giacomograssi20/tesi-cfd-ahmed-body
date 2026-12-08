@@ -1,0 +1,50 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  www.openfoam.com
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+// Generato automaticamente da run_pipeline.py — NON MODIFICARE A MANO.
+// k calcolato da U_inf, turbulence_intensity in config.yaml (sezione "flow"):
+//   k = 1.5 * (U_inf * I)^2
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform {{ k }};
+
+boundaryField
+{
+    inlet
+    {
+        type            fixedValue;
+        value           uniform {{ k }};
+    }
+
+    outlet
+    {
+        type            zeroGradient;
+    }
+
+    walls
+    {
+        type            kqRWallFunction;
+        value           uniform {{ k }};
+    }
+
+    {{ solid_patch_name }}
+    {
+        type            kqRWallFunction;
+        value           uniform {{ k }};
+    }
+}
+
+// ************************************************************************* //

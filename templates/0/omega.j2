@@ -1,0 +1,50 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  www.openfoam.com
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+// Generato automaticamente da run_pipeline.py — NON MODIFICARE A MANO.
+// omega calcolato da k, turbulent_length_scale in config.yaml (sezione "flow"):
+//   omega = sqrt(k) / (Cmu^0.25 * L),  Cmu = 0.09
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      omega;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 -1 0 0 0 0];
+
+internalField   uniform {{ omega }};
+
+boundaryField
+{
+    inlet
+    {
+        type            fixedValue;
+        value           uniform {{ omega }};
+    }
+
+    outlet
+    {
+        type            zeroGradient;
+    }
+
+    walls
+    {
+        type            omegaWallFunction;
+        value           uniform {{ omega }};
+    }
+
+    {{ solid_patch_name }}
+    {
+        type            omegaWallFunction;
+        value           uniform {{ omega }};
+    }
+}
+
+// ************************************************************************* //
