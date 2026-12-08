@@ -1,0 +1,94 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  www.openfoam.com
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     simpleFoam;
+
+startFrom       latestTime;
+
+startTime       0;
+
+stopAt          endTime;
+
+// Mettiamo 1000 per dare tempo ai residui di scendere
+endTime         500;
+
+deltaT          1;
+
+writeControl    runTime;
+
+// Salva i risultati ogni 100 iterazioni (così non esplode la memoria)
+writeInterval   100;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  6;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   6;
+
+runTimeModifiable true;
+
+functions
+{
+    forces
+    {
+        type            forces;
+        libs            (forces);
+        writeControl    timeStep;
+        timeInterval    1;
+
+        patches         (ahmedBody);
+        
+        rho             rhoInf;
+        rhoInf          1.225;
+
+        CofR            (0 0 0);
+        dragDir         (1 0 0);
+        liftDir         (0 0 1);
+    }
+
+    forceCoeffs
+    {
+        type            forceCoeffs;
+        libs            (forces);
+        writeControl    timeStep;
+        writeInterval   1;
+        
+        patches         (ahmedBody);
+        
+        // Direzioni assi (X è il Drag, Y è il Lift)
+        dragDir         (1 0 0);
+        liftDir         (0 0 1);
+        pitchAxis       (0 1 0);
+        
+        //  dati reali per l'adimensionalizzazione:
+        magUInf         40;        
+        rho             rhoInf;    
+        rhoInf          1.225;     
+        CofR            (0 0 0);   
+        Aref           0.131482;   
+        lRef            1.044;     
+        chord           0.012;     
+    }
+
+}
+
+// ************************************************************************* //
