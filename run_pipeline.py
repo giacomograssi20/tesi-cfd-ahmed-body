@@ -355,6 +355,7 @@ def render_templates(cfg: dict, domain: dict, case_dir: Path, retry_bump: dict):
     block_tmpl = env.get_template("blockMeshDict.j2")
     block_out = block_tmpl.render(**domain)
     block_path = case_dir / "system" / "blockMeshDict"
+    block_path.parent.mkdir(parents=True, exist_ok=True)
     block_path.write_text(block_out, encoding="utf-8")
     log.info("Scritto %s", block_path)
 
