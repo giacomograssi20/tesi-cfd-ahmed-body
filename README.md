@@ -27,3 +27,6 @@ Standard Ahmed body ($H = 0.288\text{ m}$, $L = 1.044\text{ m}$, $W = 0.389\text
 1. Install dependencies: `pip install -r requirements.txt`
 2. Run a single simulation: `python3 run_pipeline.py`
 3. Run a 3-level GCI grid study: `python3 run_grid_study.py`
+
+## Video Walkthrough
+* [Watch the automated CFD pipeline demo](docs/pipeline_demo.mp4)
