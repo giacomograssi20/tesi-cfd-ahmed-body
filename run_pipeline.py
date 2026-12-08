@@ -238,6 +238,7 @@ def render_field_templates(cfg: dict, case_dir: Path):
         tmpl = env.get_template(f"{field}.j2")
         out = tmpl.render(**context)
         out_path = case_dir / "0" / field
+        out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(out, encoding="utf-8")
         log.info("Scritto %s", out_path)
 
