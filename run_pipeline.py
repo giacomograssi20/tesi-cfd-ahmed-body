@@ -476,6 +476,7 @@ def step_copy_geometry(cfg: dict, case_dir: Path, geometry_src: Path):
     tri_surface = case_dir / "constant" / "triSurface"
     tri_surface.mkdir(parents=True, exist_ok=True)
     dest = tri_surface / f"{cfg['project']['geometry_name']}.stl"
+   if geometry_src.resolve() != dest.resolve():
     shutil.copy2(geometry_src, dest)
     log.info("Copiato %s -> %s", geometry_src, dest)
     return dest
